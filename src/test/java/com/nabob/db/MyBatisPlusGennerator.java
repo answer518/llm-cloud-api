@@ -16,9 +16,9 @@ public class MyBatisPlusGennerator {
     public static void main(String[] args) {
         String username = "root";
         String password = "12345678";
-        String driverName = "com.mysql.cj.jdbc.Driver";
+        // String driverName = "com.mysql.cj.jdbc.Driver";
         String url = "jdbc:mysql://localhost:3306/llm_cloud?useSSL=false&serverTimezone=UTC";
-        String packageName = "com.nabob.entity";
+        String packageName = "com.nabob";
 
         String[] tables = {"account", "account_file", "file_chunk", "file_suffix", "file_type", "share", "share_file", "storage"};
         FastAutoGenerator.create(url, username, password)
@@ -34,7 +34,7 @@ public class MyBatisPlusGennerator {
                     builder.parent(packageName)
                             .entity("entity")
                             .mapper("mapper")
-                            .pathInfo(Collections.singletonMap(OutputFile.xml, System.getProperty("user.dir") + "/src/main/resources/mapper/mapper.xml"));
+                            .pathInfo(Collections.singletonMap(OutputFile.xml, System.getProperty("user.dir") + "/src/main/resources/mapper"));
                 })
                 .dataSourceConfig(builder -> {
                     builder.typeConvertHandler((globalConfig, typeRegister, metaInfo) -> {
