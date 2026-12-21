@@ -30,7 +30,6 @@ import com.nabob.entity.StorageDO;
 import com.nabob.service.AccountFileService;
 import com.nabob.service.AccountService;
 import com.nabob.utils.CommonUtil;
-import com.nabob.utils.JsonData;
 import com.nabob.utils.SpringBeanUtil;
 
 import lombok.extern.slf4j.Slf4j;
@@ -81,20 +80,23 @@ public class AccountServiceImpl implements AccountService {
         accountDO.setPassword(digestAsHex);
         accountDO.setRole(AcountRoleEnum.NORMAL.name());
 
+        // 用户表插入一条记录
         mapper.insert(accountDO);
 
-        //创建存储默认空间
+        // 创建存储默认空间
         StorageDO storageDO = new StorageDO();
         storageDO.setAccountId(accountDO.getId());
         storageDO.setUsedSize(0L);
         storageDO.setTotalSize(AccountConfig.DEFAULT_STORAGE_SIZE);
         storageMapper.insert(storageDO);
         //初始化根目录
-        FolderCreatReq rootFolderReq = FolderCreatReq.builder().accountId(accountDO.getId()).folderName(AccountConfig.ROOT_FOLDER_NAME).parentId(AccountConfig.ROOT_PARENT_ID)
+        FolderCreatReq rootFolderReq = FolderCreatReq.builder()
+                                            .accountId(accountDO.getId())
+                                            .folderName(AccountConfig.ROOT_FOLDER_NAME)
+                                            .parentId(AccountConfig.ROOT_PARENT_ID)
                 .build();
 
         accountFileService.createFolder(rootFolderReq);
-
     }
 
     /**
