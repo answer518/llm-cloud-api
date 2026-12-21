@@ -29,7 +29,7 @@ public class SpringBeanUtil {
      * @param targetClazz
      * @return
      */
-    public static <T> List<T> copyProperties(List<T> sourceList, Class<T> target) {
+    public static <S, T> List<T> copyProperties(List<S> sourceList, Class<T> target) {
         ArrayList<T> targetList = new ArrayList<>();
         sourceList.forEach(source -> {
             T t = copyProperties(source, target);

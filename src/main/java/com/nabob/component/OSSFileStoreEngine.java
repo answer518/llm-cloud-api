@@ -13,6 +13,18 @@ import jakarta.servlet.http.HttpServletResponse;
 public class OSSFileStoreEngine implements StoreEngine {
 
     @Override
+    public boolean bucketExists(String bucketName) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'bucketExists'");
+    }
+
+    @Override
+    public boolean removeBucket(String bucketName) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'removeBucket'");
+    }
+
+    @Override
     public void createBucket(String bucketName) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'createBucket'");
@@ -31,13 +43,13 @@ public class OSSFileStoreEngine implements StoreEngine {
     }
 
     @Override
-    public boolean bucketExist(String bucketName, String objectKey) {
+    public boolean doesObjectExist(String bucketName, String objectKey) {
         // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'doesBucketExist'");
+        throw new UnsupportedOperationException("Unimplemented method 'doesObjectExist'");
     }
 
     @Override
-    public boolean upload(String bucketName, String objectKey, String localFilePath) {
+    public boolean upload(String bucketName, String objectKey, String localFileName) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'upload'");
     }
@@ -49,7 +61,7 @@ public class OSSFileStoreEngine implements StoreEngine {
     }
 
     @Override
-    public boolean removeBucket(String bucketName, String objectKey) {
+    public boolean delete(String bucketName, String objectKey) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'delete'");
     }

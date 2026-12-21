@@ -41,7 +41,7 @@ public class AmazonS3Config {
         // 使用minio配置的秘钥创建访问凭证
         AWSCredentials credentials = new BasicAWSCredentials(
             minioConfig.getAccessKey(), 
-            minioConfig.getSecretKey()
+            minioConfig.getAccessSecret()
         );
         // 设置Endpoint
         AwsClientBuilder.EndpointConfiguration endpointConfiguration = new AwsClientBuilder.EndpointConfiguration(

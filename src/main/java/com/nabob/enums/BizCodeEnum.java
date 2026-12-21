@@ -13,7 +13,7 @@ public enum BizCodeEnum {
     /**
      * 文件操作相关
      */
-    FILE_NOT_EXIST(220484, "文件不存在"),
+    FILE_NOT_EXISTS(220484, "文件不存在"),
     FILE_RENAME_REPEAT(220485, "文件重命名重复存在"),
     FILE_DEL_BATCH_ILLEGAL(220486, "文件批量删除参数非法"),
     FILE_TYPE_ERROR(220487, "文件类型错误"),
