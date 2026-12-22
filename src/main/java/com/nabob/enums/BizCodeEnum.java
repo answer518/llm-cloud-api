@@ -21,6 +21,7 @@ public enum BizCodeEnum {
     FILE_CHUNK_NOT_ENOUGH(220489, "文件分块不足"),
     FILE_STORAGE_NOT_ENOUGH(220490, "存储空间不足"),
     FILE_TARGET_PARENT_ILLEGAL(220491, "目标父目录非法"),
+    FILE_MOVE_FAILED(220492, "文件移动失败"),
     /**
      * 分享相关
      */

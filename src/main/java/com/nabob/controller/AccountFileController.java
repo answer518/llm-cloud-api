@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.nabob.controller.req.FileBatchReq;
+import com.nabob.controller.req.FileDelReq;
 import com.nabob.controller.req.FileUpdateReq;
+import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountFileDTO;
 import com.nabob.dto.FolderTreeNodeDTO;
@@ -31,6 +34,22 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AccountFileController {
     @Autowired
     private AccountFileService accountFileService;
+
+    /**
+     * 文件上传
+     * @param req
+     * @return
+     */
+    @Operation(summary = "文件上传", description = "上传文件到指定文件夹")
+    @ApiResponse(responseCode = "200", description = "成功上传文件",
+            content = @Content(schema = @Schema(implementation = JsonData.class)))
+    @PostMapping("/file_upload")
+    public JsonData upload(@Parameter(description = "文件上传请求对象", required = true) @RequestBody FileUploadReq req) {
+        Long accountId = LoginInterceptor.threadLocal.get().getId();
+        req.setAccountId(accountId);
+        accountFileService.fileUpload(req);
+        return JsonData.buildSuccess();
+    }
 
     /**
      * 获取文件列表
@@ -95,5 +114,56 @@ public class AccountFileController {
         Long accountId = LoginInterceptor.threadLocal.get().getId();
         List<FolderTreeNodeDTO> list = accountFileService.folderTree(accountId);
         return JsonData.buildSuccess(list);
+    }
+
+    /**
+     * 移动文件或文件夹
+     * 
+     * @param req 包含移动或复制文件或文件夹信息的请求对象
+     * @return 成功移动或复制文件或文件夹的JsonData对象
+     */
+    @Operation(summary = "移动文件或文件夹", description = "将文件或文件夹移动到指定目标")
+    @ApiResponse(responseCode = "200", description = "成功移动或复制文件或文件夹",
+            content = @Content(schema = @Schema(implementation = JsonData.class)))
+    @PostMapping("/move_batch")
+    public JsonData moveFileBatch(@Parameter(description = "移动文件或文件夹请求对象", required = true) @RequestBody FileBatchReq req) {
+        Long accountId = LoginInterceptor.threadLocal.get().getId();
+        req.setAccountId(accountId); 
+        accountFileService.moveBatch(req);
+        return JsonData.buildSuccess();
+    }
+
+    /**
+     * 批量删除文件或文件夹
+     * 
+     * @param req 包含删除文件或文件夹信息的请求对象
+     * @return 成功删除文件或文件夹的JsonData对象
+     */
+    @Operation(summary = "批量删除文件或文件夹", description = "删除指定的文件或文件夹")
+    @ApiResponse(responseCode = "200", description = "成功删除文件或文件夹",
+            content = @Content(schema = @Schema(implementation = JsonData.class)))
+    @PostMapping("/del_batch")
+    public JsonData delFileBatch(@Parameter(description = "删除文件或文件夹请求对象", required = true) @RequestBody FileDelReq req) {
+        Long accountId = LoginInterceptor.threadLocal.get().getId();
+        req.setAccountId(accountId);
+        accountFileService.delBatch(req);
+        return JsonData.buildSuccess();
+    }
+
+    /**
+     * 文件复制
+     * 
+     * @param req 包含复制文件或文件夹信息的请求对象
+     * @return 成功复制文件或文件夹的JsonData对象
+     */
+    @Operation(summary = "文件复制", description = "复制指定的文件或文件夹")
+    @ApiResponse(responseCode = "200", description = "成功复制文件或文件夹",
+            content = @Content(schema = @Schema(implementation = JsonData.class)))
+    @PostMapping("/copy_batch")
+    public JsonData copyFileBatch(@Parameter(description = "复制文件或文件夹请求对象", required = true) @RequestBody FileBatchReq req) {
+        Long accountId = LoginInterceptor.threadLocal.get().getId();
+        req.setAccountId(accountId); 
+        accountFileService.copyBatch(req);
+        return JsonData.buildSuccess();
     }
 }

@@ -2,12 +2,20 @@ package com.nabob.service;
 
 import java.util.List;
 
+import com.nabob.controller.req.FileBatchReq;
+import com.nabob.controller.req.FileDelReq;
 import com.nabob.controller.req.FileUpdateReq;
+import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountFileDTO;
 import com.nabob.dto.FolderTreeNodeDTO;
 
 public interface AccountFileService {
+    /**
+     * 上传文件
+     * @param req
+     */
+    void fileUpload(FileUploadReq req);
     /**
      * 创建文件夹
      * @param req
@@ -31,4 +39,19 @@ public interface AccountFileService {
      * @return
      */
     List<FolderTreeNodeDTO> folderTree(Long accountId);
+    /**
+     * 批量移动文件或文件夹
+     * @param req
+     */
+    void moveBatch(FileBatchReq req);
+    /**
+     * 批量删除文件或文件夹
+     * @param req
+     */
+    void delBatch(FileDelReq req);
+    /**
+     * 批量复制文件或文件夹
+     * @param req
+     */
+    void copyBatch(FileBatchReq req);
 }
