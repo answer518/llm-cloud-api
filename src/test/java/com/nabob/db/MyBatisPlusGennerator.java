@@ -20,7 +20,7 @@ public class MyBatisPlusGennerator {
         String url = "jdbc:mysql://localhost:3306/llm_cloud?useSSL=false&serverTimezone=UTC";
         String packageName = "com.nabob";
 
-        String[] tables = {"account", "account_file", "file_chunk", "file_suffix", "file_type", "share", "share_file", "storage"};
+        String[] tables = {"account", "file", "account_file", "file_chunk", "file_suffix", "file_type", "share", "share_file", "storage"};
         FastAutoGenerator.create(url, username, password)
                 .globalConfig(builder -> {
                     builder.author("guotingjie")

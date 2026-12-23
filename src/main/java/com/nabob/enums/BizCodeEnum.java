@@ -22,6 +22,7 @@ public enum BizCodeEnum {
     FILE_STORAGE_NOT_ENOUGH(220490, "存储空间不足"),
     FILE_TARGET_PARENT_ILLEGAL(220491, "目标父目录非法"),
     FILE_MOVE_FAILED(220492, "文件移动失败"),
+    FILE_UPLOAD_FAILED(220493, "文件上传失败"),
     /**
      * 分享相关
      */
@@ -30,7 +31,8 @@ public enum BizCodeEnum {
     SHARE_NOT_EXIST(260411, "分享不存在"),
     SHARE_CANCEL(260412, "分享取消"),
     SHARE_EXPIRED(260413, "分享过期"),
-    SHARE_FILE_ILLEGAL(260408, "分享文件参数非法");
+    SHARE_FILE_ILLEGAL(260408, "分享文件参数非法"),
+    FILE_BATCH_UPDATE_FAILED(220494, "文件批量更新失败");
 
     @Getter
     private String message;

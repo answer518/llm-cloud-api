@@ -1,6 +1,7 @@
-package com.nabob.entity.mapper;
+package com.nabob.mapper;
 
-import com.nabob.entity.entity.ShareDO;
+import com.nabob.dto.ShareDTO;
+import com.nabob.entity.ShareDO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**
@@ -9,7 +10,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
  * </p>
  *
  * @author guotingjie
- * @since 2026-12-21
+ * @since 2026-12-23
  */
 public interface ShareMapper extends BaseMapper<ShareDO> {
 

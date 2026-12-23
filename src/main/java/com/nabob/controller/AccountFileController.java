@@ -43,8 +43,8 @@ public class AccountFileController {
     @Operation(summary = "文件上传", description = "上传文件到指定文件夹")
     @ApiResponse(responseCode = "200", description = "成功上传文件",
             content = @Content(schema = @Schema(implementation = JsonData.class)))
-    @PostMapping("/file_upload")
-    public JsonData upload(@Parameter(description = "文件上传请求对象", required = true) @RequestBody FileUploadReq req) {
+    @PostMapping("/upload")
+    public JsonData upload(FileUploadReq req) {
         Long accountId = LoginInterceptor.threadLocal.get().getId();
         req.setAccountId(accountId);
         accountFileService.fileUpload(req);

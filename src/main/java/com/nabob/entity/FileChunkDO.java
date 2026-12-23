@@ -16,7 +16,7 @@ import lombok.Setter;
  * </p>
  *
  * @author guotingjie
- * @since 2026-12-21
+ * @since 2026-12-23
  */
 @Getter
 @Setter
@@ -26,7 +26,7 @@ public class FileChunkDO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @TableId(value = "id", type = IdType.ASSIGN_ID)
+      @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
     @Schema(description = "文件唯一标识（md5）")

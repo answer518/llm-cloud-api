@@ -15,7 +15,7 @@ import lombok.Setter;
  * </p>
  *
  * @author guotingjie
- * @since 2026-12-21
+ * @since 2026-12-23
  */
 @Getter
 @Setter
@@ -26,7 +26,7 @@ public class FileTypeDO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "主键ID")
-    @TableId(value = "id", type = IdType.ASSIGN_ID)
+      @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Integer id;
 
     @Schema(description = "文件类型名")

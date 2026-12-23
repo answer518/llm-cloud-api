@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.util.Date;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,18 +17,19 @@ import lombok.Setter;
  * </p>
  *
  * @author guotingjie
- * @since 2026-12-21
+ * @since 2026-12-23
  */
 @Getter
 @Setter
 @TableName("share")
 @Schema(name = "ShareDO", description = "用户分享表")
+@Builder
 public class ShareDO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "分享id")
-    @TableId(value = "id", type = IdType.ASSIGN_ID)
+      @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
     @Schema(description = "分享名称")

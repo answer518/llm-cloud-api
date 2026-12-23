@@ -18,8 +18,7 @@ import java.util.Date;
  */
 @Getter
 @Setter
-@TableName("account_file")
-@Schema(name = "AccountFileDO", description = "用户文件表")
+@Schema(name = "AccountFileDTO", description = "用户文件对象")
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor

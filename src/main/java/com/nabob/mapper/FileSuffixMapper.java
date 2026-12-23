@@ -1,6 +1,6 @@
-package com.nabob.entity.mapper;
+package com.nabob.mapper;
 
-import com.nabob.entity.entity.FileSuffixDO;
+import com.nabob.entity.FileSuffixDO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**
@@ -9,7 +9,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
  * </p>
  *
  * @author guotingjie
- * @since 2026-12-21
+ * @since 2026-12-23
  */
 public interface FileSuffixMapper extends BaseMapper<FileSuffixDO> {
 

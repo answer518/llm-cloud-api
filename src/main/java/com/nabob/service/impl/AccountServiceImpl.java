@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
@@ -42,6 +43,7 @@ public class AccountServiceImpl implements AccountService {
     private AccountMapper mapper;
 
     @Autowired
+    @Qualifier("localFileStoreEngine")
     private StoreEngine storeEngine;
 
     @Autowired
@@ -108,8 +110,10 @@ public class AccountServiceImpl implements AccountService {
     public String uploadAvatar(MultipartFile file) {
         String filename = CommonUtil.getFileSuffix(file.getOriginalFilename());
 
-        storeEngine.upload(minioConfig.getAvatarBucketName(), filename, file);
-
+        boolean uploaded = storeEngine.upload(minioConfig.getAvatarBucketName(), filename, file);
+        if (!uploaded) {
+            throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
+        }
         return minioConfig.getEndpoint() + "/" + minioConfig.getAvatarBucketName() + "/" + filename;
     }
 

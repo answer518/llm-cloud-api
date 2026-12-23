@@ -18,4 +18,8 @@ public class AccountConfig {
      */
     public static final Long ROOT_PARENT_ID = 0L;
 
+    /**
+     * 分享链接域名
+     */
+    public static final String PAN_FRONT_DOMAIN_SHARE = "https://pan.nabob.com";
 }

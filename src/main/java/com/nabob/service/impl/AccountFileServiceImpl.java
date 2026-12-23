@@ -7,11 +7,11 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.nabob.component.StoreEngine;
 import com.nabob.config.MinioConfig;
@@ -23,14 +23,17 @@ import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountFileDTO;
 import com.nabob.dto.FolderTreeNodeDTO;
 import com.nabob.entity.AccountFileDO;
+import com.nabob.entity.FileDO;
 import com.nabob.entity.StorageDO;
 import com.nabob.enums.BizCodeEnum;
+import com.nabob.enums.FileTypeEnum;
 import com.nabob.enums.FolderFlagEnum;
 import com.nabob.exception.BizException;
 import com.nabob.mapper.AccountFileMapper;
 import com.nabob.mapper.FileMapper;
 import com.nabob.mapper.StorageMapper;
 import com.nabob.service.AccountFileService;
+import com.nabob.utils.CommonUtil;
 import com.nabob.utils.SpringBeanUtil;
 
 import cn.hutool.core.util.IdUtil;
@@ -49,7 +52,8 @@ public class AccountFileServiceImpl implements AccountFileService {
     private FileMapper fileMapper;
 
     @Autowired
-    private StoreEngine storeEngine;
+    @Qualifier("minIoFileStoreEngine")
+    private StoreEngine storeFileEngine;
 
     @Autowired
     private MinioConfig minioConfig;
@@ -76,7 +80,6 @@ public class AccountFileServiceImpl implements AccountFileService {
      */
     @Override
     public Long createFolder(FolderCreatReq req) {
-
         AccountFileDTO accountFileDTO = AccountFileDTO.builder()
                 .accountId(req.getAccountId())
                 .fileName(req.getFolderName())
@@ -157,7 +160,6 @@ public class AccountFileServiceImpl implements AccountFileService {
      * @param accountFileDTO
      */
     private void ProcessFileNameDuplicate(AccountFileDO accountFileDTO) {
-
         Long selectCount = accountMapper.selectCount(new QueryWrapper<AccountFileDO>().eq("account_id", accountFileDTO.getAccountId()).eq("parent_id", accountFileDTO.getParentId())
                 .eq("is_dir", accountFileDTO.getIsDir()).eq("file_name", accountFileDTO.getFileName()));
 
@@ -210,7 +212,6 @@ public class AccountFileServiceImpl implements AccountFileService {
         //过滤根节点，即parentId为null的节点
         List<FolderTreeNodeDTO> collect = folderMap.values().stream().filter(node -> Objects.equals(node.getParentId(), 0L)).collect(Collectors.toList());
         return collect;
-
     }
 
     /**
@@ -223,14 +224,15 @@ public class AccountFileServiceImpl implements AccountFileService {
         // 检查目标文件夹ID及子文件夹是否合法
         checkTargetParentIdLegal(req);
 
+        accountFileDOList.forEach(accountFileDO -> accountFileDO.setParentId(req.getTargetParentId()));
+
         // 批量移动文件到目标文件夹：重复文件名处理
         accountFileDOList.forEach(this::ProcessFileNameDuplicate);
-        UpdateWrapper<AccountFileDO> updateWrapper = new UpdateWrapper<>();
-        updateWrapper.in("id", req.getFileIds())
-                .set("parent_id", req.getTargetParentId());
-        int updateCount = accountMapper.update(null, updateWrapper);
-        if (updateCount != req.getFileIds().size()) {
-            throw new BizException(BizCodeEnum.FILE_MOVE_FAILED);
+        // 更新文件或文件夹的父目录ID
+        for(AccountFileDO accountFileDO : accountFileDOList) {
+            if (accountMapper.updateById(accountFileDO) < 0) {
+                throw new BizException(BizCodeEnum.FILE_BATCH_UPDATE_FAILED);
+            }
         }
     }
 
@@ -268,7 +270,7 @@ public class AccountFileServiceImpl implements AccountFileService {
         
     }
 
-    private List<AccountFileDO> checkFileIdLegal(List<Long> fileIds, Long accountId) {
+    public List<AccountFileDO> checkFileIdLegal(List<Long> fileIds, Long accountId) {
         List<AccountFileDO> accountFileDOList = accountMapper.selectList(new QueryWrapper<AccountFileDO>()
                 .in("id", fileIds)
                 .eq("account_id", accountId));
@@ -321,7 +323,6 @@ public class AccountFileServiceImpl implements AccountFileService {
         }
         // 上传到存储引擎
         String storeFileObjectKey = storeFile(req);
-
         // 存储文件关系 + 账号与文件关系
         saveFileAndAccountFile(req, storeFileObjectKey);
     }
@@ -348,9 +349,13 @@ public class AccountFileServiceImpl implements AccountFileService {
      * @param req
      * @return 存储引擎文件对象key
      */
-    private String storeFile(FileUploadReq req) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'storeFile'");
+    String storeFile(FileUploadReq req) {
+        String objectKey = CommonUtil.getFilePath(req.getFileName());
+        boolean uploaded = storeFileEngine.upload(minioConfig.getBucketName(), objectKey, req.getFile());
+        if (!uploaded) {
+            throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
+        }
+        return objectKey;
     }
 
     /**
@@ -359,7 +364,33 @@ public class AccountFileServiceImpl implements AccountFileService {
      * @param storeFileObjectKey 存储引擎文件对象key
      */
     private void saveFileAndAccountFile(FileUploadReq req, String storeFileObjectKey) {
+        // 保存文件
+        FileDO fileDO = saveFile(req, storeFileObjectKey);
+        // 保存文件账号关系
+        AccountFileDTO accountFileDTO = AccountFileDTO.builder()
+                .accountId(req.getAccountId())
+                .parentId(req.getParentId())
+                .fileId(fileDO.getId())
+                .fileName(fileDO.getFileName())
+                .isDir(FolderFlagEnum.NO.getCode()) 
+                .fileSize(fileDO.getFileSize())
+                .fileSuffix(fileDO.getFileSuffix())
+                .fileType(FileTypeEnum.fromExtension(fileDO.getFileSuffix()).name()) 
+                .build();
+        saveAccountFile(accountFileDTO);
+    }
 
+    private FileDO saveFile(FileUploadReq req, String storeFileObjectKey) {
+        FileDO fileDO = new FileDO();
+        fileDO.setAccountId(req.getAccountId());
+        fileDO.setFileName(req.getFileName());
+        fileDO.setFileSize(req.getFile() != null ? req.getFileSize() : req.getFileSize());
+        fileDO.setFileSuffix(CommonUtil.getFileSuffix(req.getFileName()));
+        fileDO.setObjectKey(storeFileObjectKey);
+        fileDO.setIdentifier(req.getIdentifier());
+
+        fileMapper.insert(fileDO);
+        return fileDO;
     }
 
     /**

@@ -9,6 +9,7 @@ import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountFileDTO;
 import com.nabob.dto.FolderTreeNodeDTO;
+import com.nabob.entity.AccountFileDO;
 
 public interface AccountFileService {
     /**
@@ -54,4 +55,11 @@ public interface AccountFileService {
      * @param req
      */
     void copyBatch(FileBatchReq req);
+    /**
+     * 检查文件ID是否合法
+     * @param fileIds
+     * @param accountId
+     * @return
+     */
+    List<AccountFileDO> checkFileIdLegal(List<Long> fileIds, Long accountId);
 }

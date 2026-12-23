@@ -1,0 +1,137 @@
+package com.nabob.service.impl;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import org.apache.commons.lang3.RandomStringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.nabob.config.AccountConfig;
+import com.nabob.controller.req.ShareCancelReq;
+import com.nabob.controller.req.ShareCreateReq;
+import com.nabob.dto.AccountDTO;
+import com.nabob.dto.ShareDTO;
+import com.nabob.entity.AccountFileDO;
+import com.nabob.entity.ShareDO;
+import com.nabob.entity.ShareFileDO;
+import com.nabob.enums.BizCodeEnum;
+import com.nabob.enums.ShareDayTypeEnum;
+import com.nabob.enums.ShareStatusEnum;
+import com.nabob.enums.ShareTypeEnum;
+import com.nabob.exception.BizException;
+import com.nabob.interceptor.LoginInterceptor;
+import com.nabob.mapper.ShareFileMapper;
+import com.nabob.mapper.ShareMapper;
+import com.nabob.service.AccountFileService;
+import com.nabob.service.ShareService;
+import com.nabob.utils.SpringBeanUtil;
+
+import cn.hutool.core.util.IdUtil;
+import lombok.extern.slf4j.Slf4j;
+
+@Service
+@Slf4j
+public class ShareServiceImpl implements ShareService  {
+
+    @Autowired
+    private ShareMapper shareMapper;
+
+    @Autowired
+    private ShareFileMapper shareFileMapper;
+
+    @Autowired
+    private AccountFileService accountFileService;
+
+    /**
+     * 列表分享
+     * @return
+     */
+    @Override
+    public List<ShareDTO> listShare() {
+        AccountDTO accountDTO = LoginInterceptor.threadLocal.get();
+        List<ShareDO> list = shareMapper.selectList(new QueryWrapper<ShareDO>()
+                .eq("account_id", accountDTO.getId())
+                .orderByDesc("gmt_create"));
+        return SpringBeanUtil.copyProperties(list, ShareDTO.class); 
+    }
+
+    /**
+     * 创建分享
+     * @param req
+     * @return
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ShareDTO createShare(ShareCreateReq req) {
+        List<Long> fileIds = req.getFileIds(); 
+        accountFileService.checkFileIdLegal(fileIds, req.getAccountId());
+        
+        // 生成分享链接和持久化数据库
+        Integer dayType = req.getShareDayType();
+        Integer shareDays = ShareDayTypeEnum.getDaysByType(dayType);
+
+        Long shareId = IdUtil.getSnowflakeNextId();
+        // 生成分享链接
+        String shareUrl = AccountConfig .PAN_FRONT_DOMAIN_SHARE + "/" + shareId;
+        log.info("shareUrl: {}", shareUrl);
+
+        ShareDO shareDO = ShareDO.builder()
+            .id(shareId)
+            .shareName(req.getName())
+            .shareType(req.getShareType())
+            .shareDayType(dayType)
+            .shareDay(shareDays)
+            .shareUrl(shareUrl)
+            .shareStatus(ShareStatusEnum.USED.name())
+            .accountId(req.getAccountId())
+            .build();
+
+        if (ShareDayTypeEnum.PERMANENT.getDayType().equals(dayType)) {
+            shareDO.setShareEndTime(Date.from(LocalDate.of(9999, 12, 31)
+                .atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        } else {
+            shareDO.setShareEndTime(new Date(System.currentTimeMillis() + shareDays * 24 * 60 * 60 * 1000));
+        }
+        if (ShareTypeEnum.NEED_CODE.name().equalsIgnoreCase(req.getShareType())) {
+            // 生成提取码
+            String shareCode = RandomStringUtils.randomAlphabetic(6).toUpperCase();
+            shareDO.setShareCode(shareCode); 
+        }
+        shareMapper.insert(shareDO);
+
+        List<ShareFileDO> shareFileDOList = new ArrayList<>();
+        fileIds.forEach(fileId -> {
+            ShareFileDO shareFileDO = ShareFileDO.builder()
+                .shareId(shareId)
+                .accountFileId(fileId)
+                .accountId(req.getAccountId())
+                .build();
+            shareFileDOList.add(shareFileDO);
+        });
+
+        shareFileMapper.insertBatch(shareFileDOList); 
+        return SpringBeanUtil.copyProperties(shareDO, ShareDTO.class);
+    }
+
+    @Override
+    public void cancelShare(ShareCancelReq req) {
+        List<ShareDO> shareDOList = shareMapper.selectList(new QueryWrapper<ShareDO>()
+                .in("id", req.getShareIds())
+                .eq("account_id", req.getAccountId()));
+        if (shareDOList.size() != req.getShareIds().size()) {
+            log.error("分享不存在: {}", req.getShareIds());
+            throw new BizException(BizCodeEnum.SHARE_CANCEL_ILLEGAL);
+        }
+        // 删除分享链接
+        shareMapper.deleteBatchIds(req.getShareIds());
+        // 删除分享详情
+        shareFileMapper.delete(new QueryWrapper<ShareFileDO>()
+                .in("share_id", req.getShareIds()));
+    }
+}

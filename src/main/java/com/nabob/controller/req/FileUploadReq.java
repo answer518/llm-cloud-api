@@ -1,18 +1,37 @@
 package com.nabob.controller.req;
 
-import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 @Data
+@Accessors(chain = true)
 public class FileUploadReq {
+    /**
+     * 文件名
+     */
+    private String fileName;
+
+    /**
+     * 文件唯一标识符
+     */
+    private String identifier;
+
+    /**
+     * 账号id
+     */ 
+    private Long accountId;
+    /**
+     * 父文件id
+     */
+    private Long parentId;
     /**
      * 文件大小（字节）
      */
     private Long fileSize;
-
     /**
-     * 账号id
+     * 文件内容
      */
-    private Long accountId;
+    private MultipartFile file;
 }

@@ -19,9 +19,11 @@ import com.nabob.utils.JwtUtil;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/account/v1")
+@Tag(name = "用户模块", description = "用户模块接口")
 public class AccountController {
 
     @Autowired

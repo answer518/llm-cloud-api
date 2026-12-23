@@ -1,5 +1,4 @@
 package com.nabob.dto;
-import com.baomidou.mybatisplus.annotation.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
@@ -16,8 +15,7 @@ import java.util.Date;
  */
 @Getter
 @Setter
-@TableName("account")
-@Schema(name = "AccountDO", description = "用户信息表")
+@Schema(name = "AccountDTO", description = "用户信息对象")
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor

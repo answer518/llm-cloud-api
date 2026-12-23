@@ -3,6 +3,8 @@ package com.nabob.utils;
 import java.io.IOException;
 import java.io.PrintWriter;
 
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +41,6 @@ public class CommonUtil {
      */
     public static String getFilePath(String fileName) {
         String suffix = getFileSuffix(fileName);
-        return StrUtil.format("{}}/{}/{}/{}.{}", fileName, suffix);
+        return StrUtil.format("{}/{}/{}/{}.{}", DateUtil.thisYear(), DateUtil.thisMonth(), DateUtil.thisDayOfMonth(), IdUtil.randomUUID(), suffix);
     }
 }
