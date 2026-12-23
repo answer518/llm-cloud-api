@@ -121,4 +121,45 @@ public class JwtUtil {
         return token;
     }
 
+    /**
+     * 创建分享token令牌
+     * @param id 分享记录ID
+     * @return 分享token令牌
+     */
+    public static String geneShareJWT(Long id) {
+        // 创建 JWT token
+        return Jwts.builder()
+                .subject(LOGIN_SUBJECT)
+                .claim("shareId", id)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + SHARE_TOKEN_EXPIRE))
+                .signWith(KEY, ALGORITHM)  // 直接使用KEY即可
+                .compact();
+    }
+
+    public static Claims checkShareJWT(String token) {
+        try{
+            // 校验 Token 是否为空
+            if (token == null || token.trim().isEmpty()) {
+                log.error("Token 不能为空");
+                throw new IllegalArgumentException("Token 不能为空");
+            }
+            token = token.trim();
+            // 移除前缀
+            token = removePrefix(token,LOGIN_SUBJECT);
+            log.debug("移除前缀后的 Token: {}", token);
+            // 解析 JWT
+            Claims payload = Jwts.parser()
+                    .verifyWith(KEY)  //设置签名的密钥, 使用相同的 KEY
+                    .build()
+                    .parseSignedClaims(token).getPayload();
+
+            log.info("JWT 解密成功，Claims: {}", payload);
+            return payload;
+        } catch (IllegalArgumentException e) {
+            log.error("JWT 校验失败: {}", e.getMessage(), e);
+            throw e;
+        }
+    }
+
 }

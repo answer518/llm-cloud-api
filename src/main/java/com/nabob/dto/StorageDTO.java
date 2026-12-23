@@ -1,9 +1,7 @@
 package com.nabob.dto;
 
-
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,7 +19,6 @@ import java.util.Date;
  */
 @Getter
 @Setter
-@TableName("storage")
 @Schema(name = "StorageDO", description = "存储信息表")
 public class StorageDTO implements Serializable {
 

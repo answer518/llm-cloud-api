@@ -5,11 +5,16 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.nabob.controller.req.ShareCancelReq;
+import com.nabob.controller.req.ShareCheckReq;
 import com.nabob.controller.req.ShareCreateReq;
 import com.nabob.dto.ShareDTO;
+import com.nabob.dto.ShareDetailDTO;
+import com.nabob.dto.ShareSimpleDTO;
+import com.nabob.enums.BizCodeEnum;
 import com.nabob.interceptor.LoginInterceptor;
 import com.nabob.service.ShareService;
 import com.nabob.utils.JsonData;
@@ -53,4 +58,41 @@ public class ShareController {
         shareService.cancelShare(req);
         return JsonData.buildSuccess();
     }
+
+    /**
+     * 访问分享接口
+     * @param shareId
+     * @return
+     */
+    @RequestMapping("/visit")
+    public JsonData visit(@RequestParam(value="shareId") Long shareId) {
+        ShareSimpleDTO shareSimpleDTO = shareService.simpleDetail(shareId);
+        return JsonData.buildSuccess(shareSimpleDTO);
+    } 
+
+    /**
+     * 校验分享码
+     * @param shareCode
+     * @return
+     */
+    @RequestMapping("/check_share_code")
+    public JsonData checkShareCode(@RequestBody ShareCheckReq req) {
+        String shareToken = shareService.checkShareCode(req);
+        if (shareToken == null) {
+            return JsonData.buildResult(BizCodeEnum.SHARE_NOT_EXIST);
+        }
+        return JsonData.buildSuccess(shareToken);
+    }
+
+    /**
+     * 查看分享详情
+     * @param shareId
+     * @return
+     */
+    @RequestMapping("/detail")
+    public JsonData detail(@RequestBody ShareCheckReq req) {
+        Long shareId = req.getShareId();
+        ShareDetailDTO shareDetailDTO = shareService.detail(shareId);
+        return JsonData.buildSuccess(shareDetailDTO);
+    } 
 }

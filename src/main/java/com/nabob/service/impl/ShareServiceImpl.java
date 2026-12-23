@@ -14,9 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.nabob.config.AccountConfig;
 import com.nabob.controller.req.ShareCancelReq;
+import com.nabob.controller.req.ShareCheckReq;
 import com.nabob.controller.req.ShareCreateReq;
 import com.nabob.dto.AccountDTO;
+import com.nabob.dto.AccountFileDTO;
+import com.nabob.dto.ShareAccountDTO;
 import com.nabob.dto.ShareDTO;
+import com.nabob.dto.ShareDetailDTO;
+import com.nabob.dto.ShareSimpleDTO;
+import com.nabob.entity.AccountDO;
 import com.nabob.entity.AccountFileDO;
 import com.nabob.entity.ShareDO;
 import com.nabob.entity.ShareFileDO;
@@ -26,10 +32,13 @@ import com.nabob.enums.ShareStatusEnum;
 import com.nabob.enums.ShareTypeEnum;
 import com.nabob.exception.BizException;
 import com.nabob.interceptor.LoginInterceptor;
+import com.nabob.mapper.AccountFileMapper;
+import com.nabob.mapper.AccountMapper;
 import com.nabob.mapper.ShareFileMapper;
 import com.nabob.mapper.ShareMapper;
 import com.nabob.service.AccountFileService;
 import com.nabob.service.ShareService;
+import com.nabob.utils.JwtUtil;
 import com.nabob.utils.SpringBeanUtil;
 
 import cn.hutool.core.util.IdUtil;
@@ -44,6 +53,12 @@ public class ShareServiceImpl implements ShareService  {
 
     @Autowired
     private ShareFileMapper shareFileMapper;
+
+    @Autowired
+    private AccountMapper accountMapper;
+
+    @Autowired
+    private AccountFileMapper accountFileMapper;
 
     @Autowired
     private AccountFileService accountFileService;
@@ -134,4 +149,107 @@ public class ShareServiceImpl implements ShareService  {
         shareFileMapper.delete(new QueryWrapper<ShareFileDO>()
                 .in("share_id", req.getShareIds()));
     }
+
+    @Override
+    public ShareSimpleDTO simpleDetail(Long shareId) {
+        ShareDO shareDO = checkShareStatus(shareId);
+        ShareSimpleDTO shareSimpleDTO = SpringBeanUtil.copyProperties(shareDO, ShareSimpleDTO.class);
+        
+        // 查询分享者信息
+        ShareAccountDTO shareAccountDTO = getShareAccount(shareDO.getAccountId());
+        shareSimpleDTO.setShareAccountDTO(shareAccountDTO);
+
+        // 判断是否需要校验码
+        if (ShareTypeEnum.NEED_CODE.name().equalsIgnoreCase(shareDO.getShareType())) {
+            String shreToken = JwtUtil.geneShareJWT(shareDO.getId());
+            shareSimpleDTO.setShareToken(shreToken);
+        }
+
+        return shareSimpleDTO;
+    }
+
+    /**
+     * 获取分享者信息
+     * @param accountId
+     * @return
+     */
+    private ShareAccountDTO getShareAccount(Long accountId) {
+        AccountDO accountDO = accountMapper.selectById(accountId);
+        if (accountDO != null) {
+            return SpringBeanUtil.copyProperties(accountDO, ShareAccountDTO.class);
+        }
+        return null;
+    }
+
+    /**
+     * 校验分享状态
+     * @param shareId
+     * @return
+     */
+    private ShareDO checkShareStatus(Long shareId) {
+        ShareDO shareDO = shareMapper.selectById(shareId);
+        if (shareDO == null) {
+            log.error("分享不存在: {}", shareId);
+            throw new BizException(BizCodeEnum.SHARE_NOT_EXIST);
+        }
+        if (ShareStatusEnum.EXPIRED.name().equalsIgnoreCase(shareDO.getShareStatus())) {
+            log.error("分享已过期: {}", shareId);
+            throw new BizException(BizCodeEnum.SHARE_EXPIRED);
+        }
+        if (ShareStatusEnum.CANCELLED.name().equalsIgnoreCase(shareDO.getShareStatus())) {
+            log.error("分享已取消: {}", shareId);
+            throw new BizException(BizCodeEnum.SHARE_CANCEL);
+        }
+        return shareDO;
+    }
+
+    @Override
+    public String checkShareCode(ShareCheckReq req) {
+        ShareDO shareDO = shareMapper.selectOne(new QueryWrapper<ShareDO>()
+                .eq("id", req.getShareId())
+                .eq("share_code", req.getShareCode())
+                .eq("share_status", ShareStatusEnum.USED.name()));
+        if (shareDO == null) {
+            return null;
+        }
+        // 校验分享码是否过期
+        if (shareDO.getShareEndTime().getTime() > System.currentTimeMillis()) {
+            // 生成分享token
+            return JwtUtil.geneShareJWT(shareDO.getId());
+        } else {
+            log.error("分享过期: {}", shareDO.getId());
+            throw new BizException(BizCodeEnum.SHARE_EXPIRED);
+        }
+    }
+
+    @Override
+    public ShareDetailDTO detail(Long shareId) {
+        // 查询分享记录实体
+        ShareDO shareDO = checkShareStatus(shareId);
+        ShareDetailDTO shareDetailDTO = SpringBeanUtil.copyProperties(shareDO, ShareDetailDTO.class);
+
+        // 查询分享文件信息
+        List<AccountFileDO> accountFileDOList = getShareFileInfo(shareId);
+
+        // 转换为DTO
+        List<AccountFileDTO> accountFileDTOList = SpringBeanUtil.copyProperties(accountFileDOList, AccountFileDTO.class);
+        shareDetailDTO.setAccountFileDTOList(accountFileDTOList);
+
+        // 查询分享创建人
+        ShareAccountDTO accountDTO = getShareAccount(shareId);
+        shareDetailDTO.setShareAccountDTO(accountDTO);
+
+        return shareDetailDTO;
+    }
+
+    private List<AccountFileDO> getShareFileInfo(Long shareId) {
+        // 查找分享文件列表
+        List<ShareFileDO> shareFileDOList = shareFileMapper.selectList(new QueryWrapper<ShareFileDO>()
+                .select("account_file_id")
+                .eq("share_id", shareId));
+        List<Long> shareFileIds = shareFileDOList.stream().map(ShareFileDO::getAccountFileId).toList();
+        
+        return accountFileMapper.selectBatchIds(shareFileIds);
+    }
+
 }
