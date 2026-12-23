@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.nabob.anotation.ShareCodeCheck;
+import com.nabob.aspect.ShareCodeAspect;
 import com.nabob.controller.req.ShareCancelReq;
 import com.nabob.controller.req.ShareCheckReq;
 import com.nabob.controller.req.ShareCreateReq;
@@ -90,8 +92,9 @@ public class ShareController {
      * @return
      */
     @RequestMapping("/detail")
-    public JsonData detail(@RequestBody ShareCheckReq req) {
-        Long shareId = req.getShareId();
+    @ShareCodeCheck
+    public JsonData detail() {
+        Long shareId = ShareCodeAspect.getShareId();
         ShareDetailDTO shareDetailDTO = shareService.detail(shareId);
         return JsonData.buildSuccess(shareDetailDTO);
     } 

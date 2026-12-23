@@ -17,7 +17,8 @@ public class JwtUtil {
 
     // JWT的主题
     private static final String LOGIN_SUBJECT = "XDCLASS";
-
+    // 分享码的key
+    public static final String CLAIM_SHARE_KEY = "shareId";
 
     /**
      * token有效期1小时
