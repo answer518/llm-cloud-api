@@ -265,9 +265,19 @@ public class AccountFileServiceImpl implements AccountFileService {
      * @param preparAccountFileDOList
      * @param onlyFolder 是否只查询文件夹
      */
-    private void findAllAccountFileDOWithRecure(List<AccountFileDO> allAccountFileDOList,
+    public void findAllAccountFileDOWithRecure(List<AccountFileDO> allAccountFileDOList,
             List<AccountFileDO> preparAccountFileDOList, boolean onlyFolder) {
-        
+        for(AccountFileDO accountFileDO : preparAccountFileDOList) {
+            if (Objects.equals(accountFileDO.getIsDir(), FolderFlagEnum.YES.getCode())) {
+                // 递归查找
+                List<AccountFileDO> childAccountFileDOList = accountMapper.selectList(new QueryWrapper<AccountFileDO>()
+                        .eq("parent_id", accountFileDO.getId()));
+                findAllAccountFileDOWithRecure(allAccountFileDOList, childAccountFileDOList, onlyFolder);
+            }
+            if (!onlyFolder || Objects.equals(accountFileDO.getIsDir(), FolderFlagEnum.YES.getCode())) {
+                allAccountFileDOList.add(accountFileDO);
+            }
+        }
     }
 
     public List<AccountFileDO> checkFileIdLegal(List<Long> fileIds, Long accountId) {

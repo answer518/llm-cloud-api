@@ -13,6 +13,8 @@ import com.nabob.aspect.ShareCodeAspect;
 import com.nabob.controller.req.ShareCancelReq;
 import com.nabob.controller.req.ShareCheckReq;
 import com.nabob.controller.req.ShareCreateReq;
+import com.nabob.controller.req.ShareFileQueryReq;
+import com.nabob.dto.AccountFileDTO;
 import com.nabob.dto.ShareDTO;
 import com.nabob.dto.ShareDetailDTO;
 import com.nabob.dto.ShareSimpleDTO;
@@ -97,5 +99,19 @@ public class ShareController {
         Long shareId = ShareCodeAspect.getShareId();
         ShareDetailDTO shareDetailDTO = shareService.detail(shareId);
         return JsonData.buildSuccess(shareDetailDTO);
-    } 
+    }
+
+    /**
+     * 查看某个分享文件夹下的文件列表
+     * @param shareId
+     * @return
+     */
+    @RequestMapping("/list_share_file")
+    @ShareCodeCheck
+    public JsonData listShareFile(@RequestBody ShareFileQueryReq req) {
+        Long shareId = ShareCodeAspect.getShareId();
+        req.setShareId(shareId);
+        List<AccountFileDTO > list = shareService.listShareFile(req);
+        return JsonData.buildSuccess(list);
+    }
 }

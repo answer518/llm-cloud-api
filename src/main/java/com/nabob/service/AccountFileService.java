@@ -62,4 +62,12 @@ public interface AccountFileService {
      * @return
      */
     List<AccountFileDO> checkFileIdLegal(List<Long> fileIds, Long accountId);
+    /**
+     * 递归查询所有子文件夹
+     * @param allAccountFileDOList
+     * @param preparAccountFileDOList
+     * @param onlyFolder 是否只查询文件夹
+     */
+    void findAllAccountFileDOWithRecure(List<AccountFileDO> allAccountFileDOList,
+            List<AccountFileDO> preparAccountFileDOList, boolean onlyFolder);
 }

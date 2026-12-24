@@ -5,6 +5,9 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,10 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.nabob.config.AccountConfig;
 import com.nabob.controller.req.ShareCancelReq;
 import com.nabob.controller.req.ShareCheckReq;
 import com.nabob.controller.req.ShareCreateReq;
+import com.nabob.controller.req.ShareFileQueryReq;
 import com.nabob.dto.AccountDTO;
 import com.nabob.dto.AccountFileDTO;
 import com.nabob.dto.ShareAccountDTO;
@@ -46,7 +51,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Service
 @Slf4j
-public class ShareServiceImpl implements ShareService  {
+public class ShareServiceImpl  implements ShareService  {
 
     @Autowired
     private ShareMapper shareMapper;
@@ -250,6 +255,55 @@ public class ShareServiceImpl implements ShareService  {
         List<Long> shareFileIds = shareFileDOList.stream().map(ShareFileDO::getAccountFileId).toList();
         
         return accountFileMapper.selectBatchIds(shareFileIds);
+    }
+
+    /**
+     * 获取某个分享文件夹下的文件列表
+     * @param req
+     * @return
+     */
+    @Override
+    public List<AccountFileDTO> listShareFile(ShareFileQueryReq req) {
+        // 校验分享状态
+        ShareDO shareDO = checkShareStatus(req.getShareId()); 
+
+        // 校验分享ID是否在分享列表中是否存在
+        List<AccountFileDO> accountFileDOList = checkShareFileIdOnState(shareDO.getId(), List.of(req.getParentId()));
+        List<AccountFileDTO> accountFileDTOList = SpringBeanUtil.copyProperties(accountFileDOList, AccountFileDTO.class);
+        // 分组后返回文件夹和文件
+        Map<Long, List<AccountFileDTO>> fileListMap = accountFileDTOList.stream().collect(Collectors.groupingBy(AccountFileDTO::getParentId));
+        // 根据父文件夹ID获取子文件列表
+        List<AccountFileDTO> childFileList = fileListMap.get(req.getParentId());
+        if (CollectionUtils.isEmpty(childFileList)) {
+            return List.of();
+        }
+        return childFileList;
+    }
+
+    /**
+     * 校验分享文件夹下的文件列表
+     * @param id
+     * @param of
+     * @return
+     */
+    private List<AccountFileDO> checkShareFileIdOnState(Long shareId, List<Long> fileIdList) {
+        // 获取分享列表的全部文件夹
+        List<AccountFileDO> shareFileInfoList = getShareFileInfo(shareId);
+        List<AccountFileDO> allAccountFileDOList = new ArrayList<>();
+        // 递归查询所有子文件夹
+        accountFileService.findAllAccountFileDOWithRecure(allAccountFileDOList, shareFileInfoList, false);
+        
+        if (CollectionUtils.isEmpty(allAccountFileDOList)) {
+            return List.of();
+        }
+
+        // 校验文件ID是否合法
+        Set<Long> allFileIds = allAccountFileDOList.stream().map(AccountFileDO::getId).collect(Collectors.toSet());
+        if (!allFileIds.containsAll(fileIdList)) {
+            log.error("分享文件ID不在分享列表中: {}", fileIdList);
+            throw new BizException(BizCodeEnum.SHARE_FILE_ILLEGAL);
+        }
+        return allAccountFileDOList;
     }
 
 }
