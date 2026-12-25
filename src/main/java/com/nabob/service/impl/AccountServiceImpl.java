@@ -2,6 +2,7 @@ package com.nabob.service.impl;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,7 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.nabob.component.StoreEngine;
 import com.nabob.config.AccountConfig;
-import com.nabob.config.MinioConfig;
+import com.nabob.config.StorageProperties;
 import com.nabob.controller.req.AccountLoginReq;
 import com.nabob.controller.req.AccountRegisterReq;
 import com.nabob.controller.req.FolderCreatReq;
@@ -33,6 +34,7 @@ import com.nabob.service.AccountService;
 import com.nabob.utils.CommonUtil;
 import com.nabob.utils.SpringBeanUtil;
 
+import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -43,11 +45,11 @@ public class AccountServiceImpl implements AccountService {
     private AccountMapper mapper;
 
     @Autowired
-    @Qualifier("localFileStoreEngine")
+    @Qualifier("restStoreEngine")
     private StoreEngine storeEngine;
 
     @Autowired
-    private MinioConfig minioConfig;
+    private StorageProperties storageProperties;
 
     @Autowired
     private StorageMapper storageMapper;
@@ -108,13 +110,36 @@ public class AccountServiceImpl implements AccountService {
      */
     @Override
     public String uploadAvatar(MultipartFile file) {
-        String filename = CommonUtil.getFileSuffix(file.getOriginalFilename());
-
-        boolean uploaded = storeEngine.upload(minioConfig.getAvatarBucketName(), filename, file);
-        if (!uploaded) {
+        String suffix = CommonUtil.getFileSuffix(file.getOriginalFilename());
+        String objectKey = "avatars/" +
+                IdUtil.randomUUID() +
+                "." +
+                suffix;
+        String bucketName = storageProperties.getRest().getBucketName();
+        try {
+            boolean uploaded =
+                    storeEngine.upload(bucketName, objectKey, file);
+            if (!uploaded) {
+                throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
+            }
+            String url = storeEngine.getDownloadUrl(
+                    bucketName,
+                    objectKey,
+                    10L,
+                    TimeUnit.MINUTES);
+            if (url == null || url.isBlank()) {
+                throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
+            }
+            return url;
+        } catch (BizException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            log.error(
+                    "Avatar upload failed for key {} with {}",
+                    objectKey,
+                    exception.getClass().getSimpleName());
             throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
         }
-        return minioConfig.getEndpoint() + "/" + minioConfig.getAvatarBucketName() + "/" + filename;
     }
 
     @Override

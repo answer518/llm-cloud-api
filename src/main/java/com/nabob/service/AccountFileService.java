@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.nabob.controller.req.FileBatchReq;
 import com.nabob.controller.req.FileDelReq;
+import com.nabob.controller.req.FileFastUploadReq;
 import com.nabob.controller.req.FileUpdateReq;
 import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
@@ -82,5 +83,18 @@ public interface AccountFileService {
      */
     void findAllAccountFileDOWithRecure(List<AccountFileDO> allAccountFileDOList,
             List<AccountFileDO> preparAccountFileDOList, boolean onlyFolder);
+    
+    /**
+     * 搜索文件或文件夹
+     * @param accountId
+     * @param search
+     * @return
+     */
     List<AccountFileDTO> searchFile(Long accountId, String search);
+
+    /**
+     * 文件秒传
+     * @param req
+     */
+    Boolean fastUpload(FileFastUploadReq req);
 }

@@ -1,10 +1,10 @@
 package com.nabob;
 
-import jakarta.annotation.Resource;
+import java.util.concurrent.ThreadLocalRandom;
+
 import lombok.extern.slf4j.Slf4j;
 import com.nabob.controller.req.AccountLoginReq;
 import com.nabob.controller.req.AccountRegisterReq;
-import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountDTO;
 import com.nabob.service.AccountFileService;
 import com.nabob.service.AccountService;
@@ -12,6 +12,7 @@ import com.nabob.utils.JwtUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @Slf4j
@@ -27,10 +28,13 @@ public class AccountTest {
      * 注册方法
      */
     @Test
+    @Transactional
     public void testRegister(){
+        String phone = "139" +
+                String.format("%08d", ThreadLocalRandom.current().nextInt(100_000_000));
         AccountRegisterReq req = AccountRegisterReq.builder().username("guotingjie")
                 .password("123456")
-                .phone("13671336317")
+                .phone(phone)
                 .avatarUrl("https://xdclass.net/avatar.png")
                 .build();
         accountService.register(req);

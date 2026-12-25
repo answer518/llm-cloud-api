@@ -54,6 +54,7 @@ public class AccountController {
      * 头像上传接口
      */
     @PostMapping("/upload_avatar")
+    @Operation(summary = "上传用户头像接口", description = "用于上传用户头像")
     public JsonData uploadAvatar(@RequestParam("file") MultipartFile file){
         String url = accountService.uploadAvatar(file);
         return JsonData.buildSuccess(url);

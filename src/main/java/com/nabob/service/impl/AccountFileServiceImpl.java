@@ -14,9 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.nabob.component.StoreEngine;
-import com.nabob.config.MinioConfig;
+import com.nabob.config.StorageProperties;
 import com.nabob.controller.req.FileBatchReq;
 import com.nabob.controller.req.FileDelReq;
+import com.nabob.controller.req.FileFastUploadReq;
 import com.nabob.controller.req.FileUpdateReq;
 import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
@@ -52,11 +53,11 @@ public class AccountFileServiceImpl implements AccountFileService {
     private FileMapper fileMapper;
 
     @Autowired
-    @Qualifier("minIoFileStoreEngine")
+    @Qualifier("restStoreEngine")
     private StoreEngine storeFileEngine;
 
     @Autowired
-    private MinioConfig minioConfig;
+    private StorageProperties storageProperties;
 
     /**
      * 获取文件列表接口
@@ -371,12 +372,30 @@ public class AccountFileServiceImpl implements AccountFileService {
      * @return 存储引擎文件对象key
      */
     String storeFile(FileUploadReq req) {
-        String objectKey = CommonUtil.getFilePath(req.getFileName());
-        boolean uploaded = storeFileEngine.upload(minioConfig.getBucketName(), objectKey, req.getFile());
-        if (!uploaded) {
+        String objectKey = "files/" + CommonUtil.getFilePath(req.getFileName());
+        String bucketName = storageProperties.getRest().getBucketName();
+        if (req.getFile() == null) {
+            log.warn(
+                    "File upload rejected for key {}: multipart field 'file' is missing",
+                    objectKey);
             throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
         }
-        return objectKey;
+        try {
+            boolean uploaded =
+                    storeFileEngine.upload(bucketName, objectKey, req.getFile());
+            if (!uploaded) {
+                throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
+            }
+            return objectKey;
+        } catch (BizException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            log.error(
+                    "Object upload failed for key {} with {}",
+                    objectKey,
+                    exception.getClass().getSimpleName());
+            throw new BizException(BizCodeEnum.FILE_UPLOAD_FAILED);
+        }
     }
 
     /**
@@ -510,5 +529,32 @@ public class AccountFileServiceImpl implements AccountFileService {
                 .orderByDesc("gmt_create").last("limit 30")
             );
         return SpringBeanUtil.copyProperties(accountFileDOList, AccountFileDTO.class);
+     }
+
+     /**
+      * 文件秒传
+      * @param req
+      */
+     @Override
+     @Transactional(rollbackFor = Exception.class)
+     public Boolean fastUpload(FileFastUploadReq req) {
+        // 检查文件是否存在
+        FileDO fileDO = fileMapper.selectOne(new QueryWrapper<FileDO>()
+                .eq("identifier", req.getIdentifier()));
+        // 检查空间是否足够
+        if (fileDO != null && checkAndUpdateCapacity(req.getAccountId(), fileDO.getFileSize())) {
+            // 处理文件秒传逻辑
+            AccountFileDTO accountFileDTO = new AccountFileDTO();
+            accountFileDTO.setAccountId(req.getAccountId());
+            accountFileDTO.setFileId(fileDO.getId());
+            accountFileDTO.setParentId(req.getParentId());
+            accountFileDTO.setFileName(fileDO.getFileName());
+            accountFileDTO.setFileSize(fileDO.getFileSize());
+            accountFileDTO.setDel(false);
+            accountFileDTO.setIsDir(FolderFlagEnum.NO.getCode());
+            saveAccountFile(accountFileDTO);
+            return true;
+        }
+        return false;
      }
 }

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.nabob.controller.req.FileBatchReq;
 import com.nabob.controller.req.FileDelReq;
+import com.nabob.controller.req.FileFastUploadReq;
 import com.nabob.controller.req.FileUpdateReq;
 import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
@@ -165,6 +166,23 @@ public class AccountFileController {
         req.setAccountId(accountId); 
         accountFileService.copyBatch(req);
         return JsonData.buildSuccess();
+    }
+
+    /**
+     * 文件秒传
+     * 
+     * @param req 包含文件秒传信息的请求对象
+     * @return 成功上传文件的JsonData对象
+     */
+    @Operation(summary = "文件秒传", description = "将文件上传到指定的存储桶")
+    @ApiResponse(responseCode = "200", description = "成功上传文件",
+            content = @Content(schema = @Schema(implementation = JsonData.class)))
+    @PostMapping("/fast_upload")
+    public JsonData fastUpload(@Parameter(description = "文件秒传请求对象", required = true) @RequestBody FileFastUploadReq req) {
+        Long accountId = LoginInterceptor.threadLocal.get().getId();
+        req.setAccountId(accountId);
+        Boolean flag = accountFileService.fastUpload(req);
+        return JsonData.buildSuccess(flag); 
     }
 
     /**

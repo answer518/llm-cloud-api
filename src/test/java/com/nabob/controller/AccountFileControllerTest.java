@@ -1,9 +1,11 @@
 package com.nabob.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -71,5 +73,27 @@ class AccountFileControllerTest {
         assertThat(request.getFolderName()).isEqualTo("资料");
         assertThat(request.getParentId()).isZero();
         assertThat(request.getAccountId()).isEqualTo(1001L);
+    }
+
+    @Test
+    void uploadReturnsSuccessWithoutExposingAStorageUrl() throws Exception {
+        mockMvc.perform(multipart("/api/file/v1/upload")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file",
+                                "report.pdf",
+                                "application/pdf",
+                                "content".getBytes()))
+                        .param("fileName", "report.pdf")
+                        .param("parentId", "0")
+                        .param("fileSize", "7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data").value(nullValue()));
+
+        ArgumentCaptor<com.nabob.controller.req.FileUploadReq> requestCaptor =
+                ArgumentCaptor.forClass(
+                        com.nabob.controller.req.FileUploadReq.class);
+        verify(accountFileService).fileUpload(requestCaptor.capture());
+        assertThat(requestCaptor.getValue().getAccountId()).isEqualTo(1001L);
     }
 }
