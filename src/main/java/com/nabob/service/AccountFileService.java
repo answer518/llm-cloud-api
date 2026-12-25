@@ -4,11 +4,13 @@ import java.util.List;
 
 import com.nabob.controller.req.FileBatchReq;
 import com.nabob.controller.req.FileDelReq;
+import com.nabob.controller.req.FileDownloadReq;
 import com.nabob.controller.req.FileFastUploadReq;
 import com.nabob.controller.req.FileUpdateReq;
 import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountFileDTO;
+import com.nabob.dto.FileDownloadDTO;
 import com.nabob.dto.FolderTreeNodeDTO;
 import com.nabob.entity.AccountFileDO;
 
@@ -97,4 +99,11 @@ public interface AccountFileService {
      * @param req
      */
     Boolean fastUpload(FileFastUploadReq req);
+
+    /**
+     * 批量下载文件
+     * @param req
+     * @return
+     */
+    List<FileDownloadDTO> batchDownloadUrl(FileDownloadReq req);
 }

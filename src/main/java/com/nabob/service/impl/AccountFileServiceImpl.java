@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,11 +18,13 @@ import com.nabob.component.StoreEngine;
 import com.nabob.config.StorageProperties;
 import com.nabob.controller.req.FileBatchReq;
 import com.nabob.controller.req.FileDelReq;
+import com.nabob.controller.req.FileDownloadReq;
 import com.nabob.controller.req.FileFastUploadReq;
 import com.nabob.controller.req.FileUpdateReq;
 import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountFileDTO;
+import com.nabob.dto.FileDownloadDTO;
 import com.nabob.dto.FolderTreeNodeDTO;
 import com.nabob.entity.AccountFileDO;
 import com.nabob.entity.FileDO;
@@ -556,5 +559,32 @@ public class AccountFileServiceImpl implements AccountFileService {
             return true;
         }
         return false;
+     }
+
+     /**
+      * 批量下载文件
+      * @param req
+      * @return
+      */
+     @Override
+     public List<FileDownloadDTO> batchDownloadUrl(FileDownloadReq req) {
+        List<AccountFileDO> accountFileDOList = accountMapper.selectList(new QueryWrapper<AccountFileDO>()
+            .eq("account_id", req.getAccountId())
+            .eq("is_dir", FolderFlagEnum.NO.getCode())
+            .in("id", req.getFileIds())
+        );
+        List<FileDownloadDTO> list = new ArrayList<>();
+
+        String bucketName = storageProperties.getRest().getBucketName();
+        for(AccountFileDO accountFileDO : accountFileDOList){
+            String objectKey = fileMapper.selectOne(new QueryWrapper<FileDO>()
+            .eq("id", accountFileDO.getFileId())).getObjectKey();
+            // 获取下载url
+            String downloadUrl = storeFileEngine.getDownloadUrl(bucketName, objectKey, 10L, TimeUnit.MINUTES);
+            FileDownloadDTO downloadDTO = new FileDownloadDTO(accountFileDO.getFileName(), downloadUrl);
+            
+            list.add(downloadDTO);
+        } 
+        return list;
      }
 }

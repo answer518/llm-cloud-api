@@ -12,11 +12,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.nabob.controller.req.FileBatchReq;
 import com.nabob.controller.req.FileDelReq;
+import com.nabob.controller.req.FileDownloadReq;
 import com.nabob.controller.req.FileFastUploadReq;
 import com.nabob.controller.req.FileUpdateReq;
 import com.nabob.controller.req.FileUploadReq;
 import com.nabob.controller.req.FolderCreatReq;
 import com.nabob.dto.AccountFileDTO;
+import com.nabob.dto.FileDownloadDTO;
 import com.nabob.dto.FolderTreeNodeDTO;
 import com.nabob.interceptor.LoginInterceptor;
 import com.nabob.service.AccountFileService;
@@ -199,6 +201,18 @@ public class AccountFileController {
         Long accountId = LoginInterceptor.threadLocal.get().getId();
 
         List<AccountFileDTO> list = accountFileService.searchFile(accountId, search);
+        return JsonData.buildSuccess(list);
+    }
+
+    // 多文件下载
+    @Operation(summary = "多文件下载", description = "根据指定文件ID列表下载文件")
+    @ApiResponse(responseCode = "200", description = "成功下载文件",
+            content = @Content(schema = @Schema(implementation = JsonData.class)))
+    @PostMapping("/batch_download")
+    public JsonData downloadFileBatch(@Parameter(description = "多文件下载请求对象", required = true) @RequestBody FileDownloadReq req) {
+        Long accountId = LoginInterceptor.threadLocal.get().getId();
+        req.setAccountId(accountId);
+        List<FileDownloadDTO> list = accountFileService.batchDownloadUrl(req);
         return JsonData.buildSuccess(list);
     }
 }
