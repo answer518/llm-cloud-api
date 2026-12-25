@@ -166,4 +166,21 @@ public class AccountFileController {
         accountFileService.copyBatch(req);
         return JsonData.buildSuccess();
     }
+
+    /**
+     * 搜索文件或文件夹
+     * 
+     * @param req 包含搜索文件或文件夹信息的请求对象
+     * @return 成功搜索文件或文件夹的JsonData对象
+     */
+    @Operation(summary = "搜索文件或文件夹", description = "根据指定条件搜索文件或文件夹")
+    @ApiResponse(responseCode = "200", description = "成功搜索文件或文件夹",
+            content = @Content(schema = @Schema(implementation = JsonData.class)))
+    @PostMapping("/search")
+    public JsonData searchFile(@RequestParam("search") String search) {
+        Long accountId = LoginInterceptor.threadLocal.get().getId();
+
+        List<AccountFileDTO> list = accountFileService.searchFile(accountId, search);
+        return JsonData.buildSuccess(list);
+    }
 }

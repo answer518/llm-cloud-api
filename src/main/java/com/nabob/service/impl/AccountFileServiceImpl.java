@@ -490,6 +490,25 @@ public class AccountFileServiceImpl implements AccountFileService {
      private List<AccountFileDO> findChildFileAccountFile(Long accountId, Long oldAccountFileId) {
         return accountMapper.selectList(new QueryWrapper<AccountFileDO>()
                 .eq("account_id", accountId)
-                .eq("parent_id", oldAccountFileId));
+                .eq("parent_id", oldAccountFileId)
+                .orderByDesc("is_dir")
+            );
+     }
+
+     /**
+      * 简易搜索文件或文件夹
+      * @param accountId 账号id
+      * @param search 搜索关键词
+      * @return 搜索到的文件或文件夹列表
+      */
+     @Override
+     public List<AccountFileDTO> searchFile(Long accountId, String search) {
+        List<AccountFileDO> accountFileDOList = accountMapper.selectList(new QueryWrapper<AccountFileDO>()
+                .eq("account_id", accountId)
+                .like("file_name", search)
+                .orderByDesc("is_dir")
+                .orderByDesc("gmt_create").last("limit 30")
+            );
+        return SpringBeanUtil.copyProperties(accountFileDOList, AccountFileDTO.class);
      }
 }

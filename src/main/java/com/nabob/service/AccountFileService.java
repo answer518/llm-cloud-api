@@ -82,4 +82,5 @@ public interface AccountFileService {
      */
     void findAllAccountFileDOWithRecure(List<AccountFileDO> allAccountFileDOList,
             List<AccountFileDO> preparAccountFileDOList, boolean onlyFolder);
+    List<AccountFileDTO> searchFile(Long accountId, String search);
 }
