@@ -132,7 +132,7 @@ public class AccountFileServiceImpl implements AccountFileService {
 
         AccountFileDO accountFileDO = SpringBeanUtil.copyProperties(accountFileDTO, AccountFileDO.class);
         //检查文件是否重复
-        ProcessFileNameDuplicate(accountFileDO);
+        processFileNameDuplicate(accountFileDO);
         //保存相关文件关系
         accountMapper.insert(accountFileDO);
         return accountFileDO.getId();
@@ -159,9 +159,12 @@ public class AccountFileServiceImpl implements AccountFileService {
      * 检查文件名是否重复
      * @param accountFileDTO
      */
-    private void ProcessFileNameDuplicate(AccountFileDO accountFileDTO) {
-        Long selectCount = accountMapper.selectCount(new QueryWrapper<AccountFileDO>().eq("account_id", accountFileDTO.getAccountId()).eq("parent_id", accountFileDTO.getParentId())
-                .eq("is_dir", accountFileDTO.getIsDir()).eq("file_name", accountFileDTO.getFileName()));
+    public Long processFileNameDuplicate(AccountFileDO accountFileDTO) {
+        Long selectCount = accountMapper.selectCount(new QueryWrapper<AccountFileDO>()
+            .eq("account_id", accountFileDTO.getAccountId())
+            .eq("parent_id", accountFileDTO.getParentId())
+            .eq("is_dir", accountFileDTO.getIsDir())
+            .eq("file_name", accountFileDTO.getFileName()));
 
         if (selectCount > 0){
             //处理重复文件夹
@@ -173,6 +176,7 @@ public class AccountFileServiceImpl implements AccountFileService {
                 accountFileDTO.setFileName(split[0] +"_"+ System.currentTimeMillis()+"." + split[1]);
             }
         }
+        return selectCount;
     }
 
     /**
@@ -227,16 +231,23 @@ public class AccountFileServiceImpl implements AccountFileService {
         accountFileDOList.forEach(accountFileDO -> accountFileDO.setParentId(req.getTargetParentId()));
 
         // 批量移动文件到目标文件夹：重复文件名处理
-        accountFileDOList.forEach(this::ProcessFileNameDuplicate);
+        // accountFileDOList.forEach(this::processFileNameDuplicate);
         // 更新文件或文件夹的父目录ID
-        for(AccountFileDO accountFileDO : accountFileDOList) {
-            if (accountMapper.updateById(accountFileDO) < 0) {
-                throw new BizException(BizCodeEnum.FILE_BATCH_UPDATE_FAILED);
+        // for(AccountFileDO accountFileDO : accountFileDOList) {
+        //     if (accountMapper.updateById(accountFileDO) < 0) {
+        //         throw new BizException(BizCodeEnum.FILE_BATCH_UPDATE_FAILED);
+        //     }
+        // }
+        accountFileDOList.forEach(accountFileDO -> {
+            // 检查文件名是否重复
+            Long selectCount = processFileNameDuplicate(accountFileDO);
+            if (selectCount > 0) {
+                accountMapper.updateById(accountFileDO);
             }
-        }
+        });
     }
 
-    private void checkTargetParentIdLegal(FileBatchReq req) {
+    private void  checkTargetParentIdLegal(FileBatchReq req) {
         // 目标文件ID不能是文件
         AccountFileDO targetAccountFileDO = accountMapper.selectOne(new QueryWrapper<AccountFileDO>()
                 .eq("id", req.getTargetParentId())
@@ -343,7 +354,7 @@ public class AccountFileServiceImpl implements AccountFileService {
      * @param fileSize 文件大小（字节）
      * @return 是否足够
      */
-    private boolean checkAndUpdateCapacity(Long accountId, Long fileSize) {
+    public boolean checkAndUpdateCapacity(Long accountId, Long fileSize) {
         StorageDO storageDO = storageMapper.selectOne(new QueryWrapper<StorageDO>()
                 .eq("account_id", accountId));
         if (storageDO.getUsedSize() + fileSize > storageDO.getTotalSize()) {
@@ -456,7 +467,7 @@ public class AccountFileServiceImpl implements AccountFileService {
         accountFileDO.setGmtModified(null);
 
         // 处理文件名重复问题
-        ProcessFileNameDuplicate(accountFileDO);
+        processFileNameDuplicate(accountFileDO);
         // 放入容器新列表
         newAccountFileDOList.add(accountFileDO);
         // 递归处理子文件或文件夹

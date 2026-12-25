@@ -18,6 +18,13 @@ public interface AccountFileService {
      */
     void fileUpload(FileUploadReq req);
     /**
+     * 检查账号存储容量是否足够
+     * @param accountId 账号id
+     * @param fileSize 文件大小（字节）
+     * @return 是否足够
+     */
+    public boolean checkAndUpdateCapacity(Long accountId, Long fileSize);
+    /**
      * 创建文件夹
      * @param req
      */
@@ -40,6 +47,11 @@ public interface AccountFileService {
      * @return
      */
     List<FolderTreeNodeDTO> folderTree(Long accountId);
+    /**
+     * 检查文件名是否重复
+     * @param accountFileDTO
+     */
+    Long processFileNameDuplicate(AccountFileDO accountFileDTO);
     /**
      * 批量移动文件或文件夹
      * @param req

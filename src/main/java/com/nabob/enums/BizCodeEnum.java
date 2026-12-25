@@ -24,6 +24,7 @@ public enum BizCodeEnum {
     FILE_TARGET_PARENT_ILLEGAL(220491, "目标父目录非法"),
     FILE_MOVE_FAILED(220492, "文件移动失败"),
     FILE_UPLOAD_FAILED(220493, "文件上传失败"),
+    FILE_RESTORE_ILLEGAL(260415, "文件恢复参数非法"),
     /**
      * 分享相关
      */

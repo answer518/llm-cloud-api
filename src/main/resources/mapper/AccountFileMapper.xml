@@ -25,13 +25,43 @@
     </sql>
 
     <!-- 批量插入文件 -->
-    <batch>
-        <insert id="insertFileBatch" parameterType="java.util.List">
-            insert into account_file (id, account_id, is_dir, parent_id, file_id, file_name, file_type, file_suffix, file_size, del, del_time)
-            values
-            <foreach collection="newAccountFileDOList" item="item" open="(" close=")" separator=",">
-                #{item.id}, #{item.accountId}, #{item.isDir}, #{item.parentId}, #{item.fileId}, #{item.fileName}, #{item.fileType}, #{item.fileSuffix}, #{item.fileSize}, #{item.del}, #{item.delTime}
+    <insert id="insertFileBatch" parameterType="java.util.List">
+        insert into account_file (id, account_id, is_dir, parent_id, file_id, file_name, file_type, file_suffix, file_size, del, del_time)
+        values
+        <foreach collection="newAccountFileDOList" item="item" open="(" close=")" separator=",">
+            #{item.id}, #{item.accountId}, #{item.isDir}, #{item.parentId}, #{item.fileId}, #{item.fileName}, #{item.fileType}, #{item.fileSuffix}, #{item.fileSize}, #{item.del}, #{item.delTime}
+        </foreach>
+    </insert>
+    <!-- 查询被删除的文件，根据accountId查询-->
+    <select id="selectRecycleFiles" parameterType="java.lang.Long" resultType="com.nabob.entity.AccountFileDO">
+        select * from account_file where account_id = #{accountId} and del = 1
+        <if test="fileIdList != null and fileIdList.size() > 0">
+            and id in
+            <foreach collection="fileIdList" item="item" open="(" close=")" separator=",">
+                #{item}
             </foreach>
-        </insert>
-    </batch>
+        </if>
+    </select>
+    <!-- 查询回收站下的文件列表，根据parentId查询-->
+    <select id="selectRecycleChildFiles" parameterType="java.lang.Long" resultType="com.nabob.entity.AccountFileDO">
+        select * from account_file where parent_id = #{parentId} and del = 1 and account_id = #{accountId}
+    </select>
+    <!-- 彻底删除回收站下的文件 -->
+    <delete id="deleteRecycleFiles" parameterType="java.util.List">
+        delete from account_file where del = 1 and id in
+        <foreach collection="recycleFileIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </delete>
+    <!-- 更新回收站下的文件名 -->
+    <update id="updateRecycleFileNameById">
+        update account_file set file_name = #{fileName} where id = #{id} and del = 1
+    </update>
+    <!-- 批量还原文件到回收站 -->
+    <update id="restoreFiles" parameterType="java.util.List">
+        update account_file set del = 0 where id in
+        <foreach collection="allFileIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </update>
 </mapper>
