@@ -49,3 +49,8 @@ storage:
     access-key: ${STORE_REST_ACCESS_KEY:}
     secret-key: ${STORE_REST_SECRET_KEY:}
     bucket-name: ${STORE_REST_BUCKET_NAME:llmcloud}
+
+# AI 大模型
+ai:
+  key: ${DASHSCOPE_API_KEY:}
+  model: qwen-plus
